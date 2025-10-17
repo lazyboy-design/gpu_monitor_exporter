@@ -1,0 +1,37 @@
+---
+alwaysApply: false
+description: GPU 监控导出器代码导航与定位提示
+---
+# 代码导航指南
+
+- 主流程入口
+  - [cmd/exporter/main.go](mdc:cmd/exporter/main.go)：初始化采集器、存储、HTTP 服务。
+
+- 指标采集
+  - 聚合与调度：[internal/collector/collector.go](mdc:internal/collector/collector.go)
+  - 数据来源：
+    - NVIDIA SMI 采集：[internal/gpu/nvidia_smi.go](mdc:internal/gpu/nvidia_smi.go)
+    - PCI 枚举：[internal/gpu/lspci.go](mdc:internal/gpu/lspci.go)
+    - 类型定义：[internal/gpu/types.go](mdc:internal/gpu/types.go)
+
+- 指标暴露
+  - HTTP 与 `/metrics`：[internal/server/server.go](mdc:internal/server/server.go)
+
+- 存储抽象
+  - 接口与实现：[internal/storage/store.go](mdc:internal/storage/store.go)
+
+- 测试与示例
+  - [internal/gpu/nvidia_smi_test.go](mdc:internal/gpu/nvidia_smi_test.go)
+  - [internal/storage/store_test.go](mdc:internal/storage/store_test.go)
+  - PromQL：[examples/query-examples.promql](mdc:examples/query-examples.promql)
+
+- 部署入口
+  - Kubernetes：[deploy/kubernetes/daemonset.yaml](mdc:deploy/kubernetes/daemonset.yaml)
+  - Prometheus：
+    - [deploy/prometheus/prometheus-config.yaml](mdc:deploy/prometheus/prometheus-config.yaml)
+    - [deploy/prometheus/alert-rules.yaml](mdc:deploy/prometheus/alert-rules.yaml)
+  - Systemd：
+    - [deploy/systemd/gpu-monitor-exporter.service](mdc:deploy/systemd/gpu-monitor-exporter.service)
+    - [deploy/systemd/install.sh](mdc:deploy/systemd/install.sh)
+
+> 搜索建议：优先从“边界层”入手（HTTP、CLI、部署清单），再回溯到采集与数据结构。

@@ -1,0 +1,107 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gpu-monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gpu-monitor-exporter-config
+  namespace: gpu-monitoring
+data:
+  # 可以在这里预置清单，或者让每个节点自动生成
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: gpu-monitor-exporter
+  namespace: gpu-monitoring
+  labels:
+    app: gpu-monitor-exporter
+spec:
+  selector:
+    matchLabels:
+      app: gpu-monitor-exporter
+  template:
+    metadata:
+      labels:
+        app: gpu-monitor-exporter
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9108"
+        prometheus.io/path: "/metrics"
+    spec:
+      hostNetwork: true
+      hostPID: true
+      nodeSelector:
+        # 仅在有 GPU 的节点上运行
+        nvidia.com/gpu: "true"
+      tolerations:
+      - key: nvidia.com/gpu
+        operator: Exists
+        effect: NoSchedule
+      containers:
+      - name: exporter
+        image: gpu-monitor-exporter:v1.0.0  # 替换为你的镜像
+        imagePullPolicy: IfNotPresent
+        args:
+        - --listen-address=0.0.0.0:9108
+        - --inventory-file=/data/expected.json
+        - --log-level=info
+        ports:
+        - name: metrics
+          containerPort: 9108
+          protocol: TCP
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "200m"
+        securityContext:
+          privileged: true  # 需要访问 PCI 设备
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: dev
+          mountPath: /dev
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 9108
+          initialDelaySeconds: 10
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 9108
+          initialDelaySeconds: 5
+          periodSeconds: 10
+      volumes:
+      - name: data
+        hostPath:
+          path: /var/lib/gpu-monitor-exporter
+          type: DirectoryOrCreate
+      - name: dev
+        hostPath:
+          path: /dev
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpu-monitor-exporter
+  namespace: gpu-monitoring
+  labels:
+    app: gpu-monitor-exporter
+spec:
+  type: ClusterIP
+  clusterIP: None  # Headless service
+  selector:
+    app: gpu-monitor-exporter
+  ports:
+  - name: metrics
+    port: 9108
+    targetPort: 9108
+    protocol: TCP
+

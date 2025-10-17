@@ -1,0 +1,40 @@
+---
+alwaysApply: true
+---
+# 项目结构与入口
+
+- 入口程序：[cmd/exporter/main.go](mdc:cmd/exporter/main.go)
+- 采集聚合：[internal/collector/collector.go](mdc:internal/collector/collector.go)
+- GPU 信息源：
+  - [internal/gpu/nvidia_smi.go](mdc:internal/gpu/nvidia_smi.go)
+  - [internal/gpu/lspci.go](mdc:internal/gpu/lspci.go)
+  - 类型定义：[internal/gpu/types.go](mdc:internal/gpu/types.go)
+- HTTP 暴露与服务端：[internal/server/server.go](mdc:internal/server/server.go)
+- 存储抽象：[internal/storage/store.go](mdc:internal/storage/store.go)
+- 部署与运维：
+  - Kubernetes：[deploy/kubernetes/daemonset.yaml](mdc:deploy/kubernetes/daemonset.yaml)
+  - Prometheus：
+    - [deploy/prometheus/prometheus-config.yaml](mdc:deploy/prometheus/prometheus-config.yaml)
+    - [deploy/prometheus/alert-rules.yaml](mdc:deploy/prometheus/alert-rules.yaml)
+  - Systemd：
+    - [deploy/systemd/gpu-monitor-exporter.service](mdc:deploy/systemd/gpu-monitor-exporter.service)
+    - [deploy/systemd/install.sh](mdc:deploy/systemd/install.sh)
+- 打包与构建：
+  - 可执行文件：`gpu-monitor-exporter`、`gpu-monitor-exporter-linux-amd64`
+  - 构建脚本：[Makefile](mdc:Makefile)、[Dockerfile](mdc:Dockerfile)
+- 文档与使用：
+  - [README.md](mdc:README.md)、[QUICKSTART.md](mdc:QUICKSTART.md)、[USAGE.md](mdc:USAGE.md)、[BUILD.md](mdc:BUILD.md)
+  - 架构：[docs/ARCHITECTURE.md](mdc:docs/ARCHITECTURE.md)，部署：[docs/DEPLOYMENT.md](mdc:docs/DEPLOYMENT.md)
+  - 示例与测试：
+    - PromQL 示例：[examples/query-examples.promql](mdc:examples/query-examples.promql)
+    - 本地测试脚本：[examples/test-locally.sh](mdc:examples/test-locally.sh)
+
+## 快速理解数据流
+1. 启动：`main.go` 初始化采集器、存储与 HTTP 服务器。
+2. 采集：`internal/gpu/*` 读取 GPU 信息，由 `internal/collector/collector.go` 聚合。
+3. 暴露：`internal/server/server.go` 以 Prometheus `/metrics` 暴露。
+4. 部署：通过 Kubernetes DaemonSet 或 systemd 运行；Prometheus 抓取并告警。
+
+## 修改建议
+- 变更导出指标或标签时，同时更新相关文档与告警规则。
+- 改动抓取端口或路径时，需同步更新 Prometheus 配置与部署清单。

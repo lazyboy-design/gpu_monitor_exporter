@@ -1,0 +1,104 @@
+groups:
+  - name: gpu_monitoring
+    interval: 30s
+    rules:
+      # GPU 掉卡告警
+      - alert: GPUCardMissing
+        expr: gpu_present == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU 卡掉线 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU {{ $labels.index }} (UUID: {{ $labels.uuid }}, PCI: {{ $labels.pci_bus_id }}) 在 lspci 中未检测到，可能已掉卡。"
+
+      # GPU Revision 异常告警
+      - alert: GPURevisionAbnormal
+        expr: gpu_present == 1 and gpu_rev_ok == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU Revision 异常 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU {{ $labels.index }} (UUID: {{ $labels.uuid }}, PCI: {{ $labels.pci_bus_id }}) 的 revision 不是预期的 a1。"
+
+      # GPU 综合健康状态告警
+      - alert: GPUUnhealthy
+        expr: gpu_ok == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU 不健康 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU {{ $labels.index }} (型号: {{ $labels.model }}, UUID: {{ $labels.uuid }}) 状态异常，请立即检查。"
+
+      # 节点级别: 有任意 GPU 异常
+      - alert: NodeHasUnhealthyGPU
+        expr: sum by (instance) (gpu_ok == 0) > 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "节点存在异常 GPU (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上有 {{ $value }} 张 GPU 处于异常状态。"
+
+      # Exporter 本身不可用
+      - alert: GPUMonitorExporterDown
+        expr: up{job="gpu-monitor-exporter"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU 监控 Exporter 不可用 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU Monitor Exporter 已停止响应超过 5 分钟。"
+
+      # nvidia-smi 命令输出包含错误
+      - alert: NvidiaSMIError
+        expr: gpu_nvidia_smi_error == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "nvidia-smi 检测到错误 (主机: {{ $labels.hostname }})"
+          description: "主机 {{ $labels.hostname }} 上执行 nvidia-smi 命令时检测到输出中包含 ERR 关键字，GPU 驱动或硬件可能存在问题。"
+
+      # nvidia-smi 错误持续发生
+      - alert: NvidiaSMIErrorPersistent
+        expr: rate(gpu_nvidia_smi_error_count_total[5m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "nvidia-smi 错误持续出现 (主机: {{ $labels.hostname }})"
+          description: "主机 {{ $labels.hostname }} 在过去 5 分钟内持续出现 nvidia-smi 错误，错误速率: {{ $value | humanize }} 次/秒。"
+
+      # PCIe 链路宽度异常告警（简化版：基于 gpu_pcie_link_width_ok）
+      - alert: GPUPCIeLinkWidthMismatch
+        expr: gpu_pcie_link_width_ok == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU PCIe 链路宽度异常 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU {{ $labels.index }} (型号: {{ $labels.model }}, UUID: {{ $labels.uuid }}, PCI: {{ $labels.pci_bus_id }}) 当前链路宽度与最大链路宽度不一致，可能影响性能。当前: {{ with query (printf \"gpu_pcie_link_width_current{instance='%s',index='%s'}\" $labels.instance $labels.index) }}{{ . | first | value }}{{ end }}x, 最大: {{ with query (printf \"gpu_pcie_link_width_max{instance='%s',index='%s'}\" $labels.instance $labels.index) }}{{ . | first | value }}{{ end }}x"
+
+      # PCIe 链路宽度严重降级（Current < Max/2）
+      - alert: GPUPCIeLinkWidthSevereDegradation
+        expr: gpu_pcie_link_width_current < (gpu_pcie_link_width_max / 2)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU PCIe 链路宽度严重降级 (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上的 GPU {{ $labels.index }} (型号: {{ $labels.model }}, UUID: {{ $labels.uuid }}, PCI: {{ $labels.pci_bus_id }}) 链路宽度严重降级，当前仅 {{ $value }}x，不足最大值的一半，请立即检查硬件连接。"
+
+      # 节点级别: 存在链路宽度异常的 GPU（简化版）
+      - alert: NodeHasGPULinkWidthIssue
+        expr: sum by (instance) (gpu_pcie_link_width_ok == 0) > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "节点存在 PCIe 链路宽度异常的 GPU (实例: {{ $labels.instance }})"
+          description: "节点 {{ $labels.instance }} 上有 {{ $value }} 张 GPU 的 PCIe 链路宽度低于最大值，可能影响整体性能。"
+

@@ -1,0 +1,33 @@
+# Prometheus 抓取配置示例
+scrape_configs:
+  - job_name: 'gpu-monitor-exporter'
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    static_configs:
+      - targets:
+        - 'gpu-node-1:9108'
+        - 'gpu-node-2:9108'
+        - 'gpu-node-3:9108'
+        labels:
+          cluster: 'production'
+
+  # 如果使用 Kubernetes
+  - job_name: 'gpu-monitor-exporter-k8s'
+    scrape_interval: 30s
+    kubernetes_sd_configs:
+    - role: pod
+      namespaces:
+        names:
+        - gpu-monitoring
+    relabel_configs:
+    - source_labels: [__meta_kubernetes_pod_label_app]
+      action: keep
+      regex: gpu-monitor-exporter
+    - source_labels: [__meta_kubernetes_pod_ip]
+      action: replace
+      target_label: __address__
+      replacement: $1:9108
+    - source_labels: [__meta_kubernetes_pod_node_name]
+      action: replace
+      target_label: node
+

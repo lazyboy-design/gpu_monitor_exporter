@@ -1,0 +1,23 @@
+---
+globs: deploy/prometheus/**/*.yaml
+---
+# Prometheus 抓取与告警配置
+
+- 入口文件
+  - 抓取配置：[deploy/prometheus/prometheus-config.yaml](mdc:deploy/prometheus/prometheus-config.yaml)
+  - 告警规则：[deploy/prometheus/alert-rules.yaml](mdc:deploy/prometheus/alert-rules.yaml)
+
+- 抓取配置要点（prometheus.yml）
+  - `scrape_configs` 中的 `job_name`、`metrics_path`（默认 `/metrics`）与端口需与应用一致。
+  - 如使用 Kubernetes 服务发现，确保标签/命名空间选择器匹配实际部署。
+  - 需要区分 GPU 节点与非 GPU 节点时，使用 `relabel_configs` 基于节点标签过滤。
+  - 调整 `scrape_interval` 与 `scrape_timeout` 时，兼顾延迟与负载。
+
+- 告警规则要点
+  - 将稳定成熟的指标写入 [alert-rules.yaml](mdc:deploy/prometheus/alert-rules.yaml)。
+  - 变更指标名或标签时，同步更新告警表达式与注释文案。
+  - 使用分组（`groups`）按主题组织规则，避免单文件过大。
+
+- 变更注意
+  - 若修改导出端口/路径/命名空间，需同步更新 `scrape_configs` 及 Kubernetes 清单。
+  - 推送到生产前在测试环境验证：抓取是否成功、样本量是否异常、告警是否抖动。

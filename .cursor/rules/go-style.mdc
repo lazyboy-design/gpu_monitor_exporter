@@ -1,0 +1,37 @@
+---
+globs: *.go
+---
+# Go 风格与约定
+
+- 命名
+  - 包名简洁小写，导出符号使用驼峰（如 `NewServer`）。
+  - 变量名表达含义，避免 1-2 字母。布尔以 `is/has/enable` 开头。
+
+- 错误处理
+  - 早返回，避免深层嵌套；禁止吞错，返回带上下文的 `fmt.Errorf("...: %w", err)`。
+  - 日志与错误分工清晰：库层返回错误，边界层（如 HTTP）记录日志。
+
+- 控制流
+  - 优先使用卫语句，函数保持短小；避免多层 `if`/`switch` 嵌套。
+  - 仅在必要时使用 `defer`，避免在热点路径频繁分配。
+
+- 并发
+  - 使用 `context.Context` 贯穿取消与超时；避免泄漏 goroutine。
+  - 共享数据用 channel 或互斥，清晰声明所有权与生命周期。
+
+- 注释
+  - 只为非显然的设计、约束、边界条件写注释；避免叙述性注释。
+
+- 格式化
+  - 使用 `go fmt`/`goimports`；保持行宽合理、拆行清晰。
+
+- 结构
+  - 入口：[cmd/exporter/main.go](mdc:cmd/exporter/main.go)
+  - 采集：[internal/collector/collector.go](mdc:internal/collector/collector.go)
+  - GPU 源：[internal/gpu/nvidia_smi.go](mdc:internal/gpu/nvidia_smi.go)、[internal/gpu/lspci.go](mdc:internal/gpu/lspci.go)、[internal/gpu/types.go](mdc:internal/gpu/types.go)
+  - 服务端：[internal/server/server.go](mdc:internal/server/server.go)
+  - 存储：[internal/storage/store.go](mdc:internal/storage/store.go)
+
+- 测试
+  - 优先编写针对边界与失败路径的测试；使用表驱动。
+  - 示例：`internal/gpu/nvidia_smi_test.go`、`internal/storage/store_test.go`。

@@ -1,0 +1,21 @@
+---
+globs: deploy/systemd/**
+---
+# systemd 部署说明
+
+- 入口文件
+  - 服务单元：[deploy/systemd/gpu-monitor-exporter.service](mdc:deploy/systemd/gpu-monitor-exporter.service)
+  - 安装脚本：[deploy/systemd/install.sh](mdc:deploy/systemd/install.sh)
+
+- 常见改动
+  - `ExecStart` 指向正确的可执行文件路径（与发布产物一致）。
+  - 如需自定义端口/参数，在 `Environment=` 或 `ExecStart` 参数中设置并保持与 Prometheus 配置一致。
+  - 运行用户与权限：确保访问 GPU 与 `nvidia-smi` 所需权限。
+
+- 管理命令（参考）
+  - `systemctl daemon-reload`、`systemctl enable --now gpu-monitor-exporter`
+  - `systemctl status gpu-monitor-exporter`、`journalctl -u gpu-monitor-exporter -f`
+
+- 变更注意
+  - 修改服务名/路径后，同步更新安装脚本与文档。
+  - 升级时采用平滑重启并观察 `/metrics` 可用性与日志错误。

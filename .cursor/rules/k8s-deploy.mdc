@@ -1,0 +1,20 @@
+---
+globs: deploy/kubernetes/**/*.yaml
+---
+# Kubernetes 部署规则（DaemonSet）
+
+- 入口清单：[deploy/kubernetes/daemonset.yaml](mdc:deploy/kubernetes/daemonset.yaml)
+
+- 常改动项
+  - 镜像与标签：更新镜像仓库与 tag；与 `Dockerfile` 一致。
+  - 资源配额：合理设置 `requests/limits`，避免抢占与节流。
+  - 节点选择：根据 GPU 机型/标签设置 `nodeSelector`/`tolerations`。
+  - 主机访问：如需调用 `nvidia-smi`，确保容器具备所需权限与驱动挂载。
+
+- 与 Prometheus 集成
+  - 服务端口与路径需与应用一致（默认 `/metrics`）。
+  - 若使用 ServiceMonitor/PodMonitor（若无请按 Prometheus 静态配置），需保证标签匹配。
+
+- 变更注意
+  - 若修改端口/路径/命名空间，同步更新 [deploy/prometheus/prometheus-config.yaml](mdc:deploy/prometheus/prometheus-config.yaml)。
+  - 滚动发布前先在小范围节点验证，观察 `/metrics` 可用性与延迟。

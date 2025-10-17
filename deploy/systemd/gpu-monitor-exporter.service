@@ -1,0 +1,23 @@
+[Unit]
+Description=GPU Monitor Exporter for Prometheus
+Documentation=https://github.com/huangfuzepeng/gpu_monitor_exporter
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/local/bin/gpu-monitor-exporter \
+    --listen-address=0.0.0.0:9108 \
+    --inventory-file=/etc/gpu-monitor-exporter/expected.json \
+    --log-level=info
+Restart=on-failure
+RestartSec=5s
+
+# 安全选项
+PrivateTmp=true
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+
